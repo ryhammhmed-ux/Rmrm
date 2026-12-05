@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الموارد البشرية - قطاع الموارد المائية والري بشمال سيناء</title>
+    <!-- يتم تحميل Tailwind CSS للعرض الفوري مع وجود تنسيقات مدمجة احتياطية للعمل بدون إنترنت تماماً -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* تنسيقات أساسية مدمجة لضمان العمل المثالي دون الحاجة للاتصال بالإنترنت */
+        :root {
+            --primary: #0f4c81;
+            --primary-dark: #093154;
+            --secondary: #008080;
+            --accent: #d97706;
+            --bg-light: #f3f6f9;
+            --text-main: #1e293b;
+        }
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* تنسيقات الطباعة للتقارير والقرارات الإدارية */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        /* تنسيقات احتياطية في حال عدم توفر الإنترنت لتحميل Tailwind */
+        .fallback-grid { display: grid; gap: 1rem; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04); }
+        .tab-active {
+            background-color: #0f4c81 !important;
+            color: #ffffff !important;
+            border-right: 4px solid #fbbf24;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- شريط التنبيهات / الرسائل المخصص (بديل alert) -->
+    <div id="toastContainer" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- نافذة التأكيد المخصصة (بديل confirm) -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <h3 class="text-lg font-bold text-slate-800" id="confirmTitle">تأكيد الإجراء الإداري</h3>
+            </div>
+            <p class="text-slate-600 text-sm mb-6 leading-relaxed" id="confirmMessage">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">إلغاء</button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition shadow">تأكيد التنفيذ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة معاينة وطباعة القرار الإداري -->
+    <div id="printModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-slate-800 text-white px-6 py-4 flex justify-between items-center no-print">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    معاينة المستند الرسمي للطباعة
+                </h3>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold transition">طباعة المستند</button>
+                    <button onclick="closePrintModal()" class="px-3 py-1.5 bg-slate-600 hover:bg-slate-500 text-white rounded-lg text-sm transition">إغلاق</button>
+                </div>
+            </div>
+            <div id="printArea" class="p-8 overflow-y-auto text-slate-900 bg-white leading-loose">
+                <!-- محتوى المستند يدرج برمجياً هنا -->
+            </div>
+        </div>
+    </div>
+
+    <!-- الرأس العلوي للنظام -->
+    <header class="bg-gradient-to-l from-[#093154] via-[#0f4c81] to-[#006666] text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!-- شعار قطاع الموارد المائية والري المدمج SVG -->
+                <div class="w-12 h-12 rounded-xl bg-white/15 backdrop-blur border border-white/25 flex items-center justify-center shadow-inner shrink-0">
+                    <svg class="w-8 h-8 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-3.5 4.5-6 8-6 11a6 6 0 0012 0c0-3-2.5-6.5-6-11z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 19c2.5-1.5 5.5-1.5 8 0s5.5 1.5 8 0"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs bg-amber-500/20 text-amber-200 border border-amber-400/30 px-2 py-0.5 rounded-full font-semibold">جمهورية مصر العربية</span>
+                        <span class="text-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 px-2 py-0.5 rounded-full font-semibold">يعمل بدون إنترنت (محلي)</span>
+                    </div>
+                    <h1 class="text-base sm:text-lg md:text-xl font-bold tracking-wide mt-0.5">قطاع الموارد المائية والري والبنية القومية بشمال سيناء</h1>
+                    <p class="text-xs text-sky-200">منظومة إدارة الموارد البشرية وفقاً لقانون الخدمة المدنية رقم 81 لسنة 2016</p>
+                </div>
+            </div>
+
+            <!-- أزرار النسخ الاحتياطي والاستعادة للعمل دون إنترنت -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="exportBackup()" title="حفظ نسخة احتياطية من قاعدة البيانات على جهازك" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-3 py-2 rounded-xl text-xs font-semibold transition">
+                    <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    نسخ احتياطي (JSON)
+                </button>
+                <label title="استعادة بيانات من ملف سابق" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+                    <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    استعادة بيانات
+                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)">
+                </label>
+                <button id="mobileMenuBtn" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-white/15 text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- الحاوية الرئيسية -->
+    <div class="flex-1 max-w-7xl w-full mx-auto flex flex-col lg:flex-row gap-6 p-4">
+
+        <!-- القائمة الجانبية للأقسام -->
+        <aside id="sidebar" class="hidden lg:block w-full lg:w-64 shrink-0">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden sticky top-24">
+                <div class="p-4 bg-slate-50 border-b border-slate-200">
+                    <p class="text-xs font-bold text-slate-500 uppercase">أقسام إدارة الموارد البشرية</p>
+                </div>
+                <nav class="p-2 flex flex-col gap-1" id="navMenu">
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn tab-active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition text-right">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                        لوحة القيادة والإحصائيات
+                    </button>
+                    <button onclick="switchTab('employees')" data-tab="employees" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition text-right">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        سجل العاملين بالقطاع
+                    </button>
+                    <button onclick="switchTab('leaves')" data-tab="leaves" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition text-right">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        الإجازات (قانون 81)
+                    </button>
+                    <button onclick="switchTab('secondments')" data-tab="secondments" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition text-right">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                        الانتدابات والنقل
+                    </button>
+                    <button onclick="switchTab('appraisal')" data-tab="appraisal" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition text-right">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        تقويم الأداء السنوي
+                    </button>
+                    <button onclick="switchTab('payroll')" data-tab="payroll" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition text-right">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        الاستحقاقات والأجور
+                    </button>
+                    <button onclick="switchTab('pensions')" data-tab="pensions" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition text-right">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        المعاشات وإنهاء الخدمة
+                    </button>
+                    <button onclick="switchTab('lawRef')" data-tab="lawRef" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-amber-800 bg-amber-50/70 hover:bg-amber-100/80 transition text-right mt-2 border border-amber-200/60">
+                        <svg class="w-5 h-5 shrink-0 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                        دليل قانون الخدمة المدنية
+                    </button>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- منطقة المحتوى المتغير -->
+        <main class="flex-1 min-w-0">
+
+            <!-- 1. قسم لوحة القيادة والإحصائيات -->
+            <section id="tab-dashboard" class="tab-content fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap justify-between items-center gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">لوحة المتابعة التنفيذية - إدارة الموارد البشرية</h2>
+                        <p class="text-sm text-slate-500 mt-1">الإدارة العامة للموارد المائية والري والبنية القومية بشمال سيناء (العريش - بئر العبد - الشيخ زويد - رفح - الحسنة - نخل)</p>
+                    </div>
+                    <div class="text-left bg-sky-50 border border-sky-200 px-4 py-2 rounded-xl">
+                        <span class="text-xs text-sky-700 block font-semibold">تاريخ اليوم</span>
+                        <span id="currentDateDisplay" class="text-sm font-bold text-sky-950"></span>
+                    </div>
+                </div>
+
+                <!-- بطاقات الإحصائيات السريعة -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm border-r-4 border-r-[#0f4c81]">
+                        <p class="text-xs font-bold text-slate-500">إجمالي القوى العاملة</p>
+                        <div class="flex items-end justify-between mt-2">
+                            <span id="statTotalEmp" class="text-3xl font-extrabold text-slate-800">0</span>
+                            <span class="text-xs bg-sky-100 text-sky-800 px-2.5 py-1 rounded-lg font-semibold">موظف مثبت</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm border-r-4 border-r-emerald-600">
+                        <p class="text-xs font-bold text-slate-500">إجازات مسجلة بالنظام</p>
+                        <div class="flex items-end justify-between mt-2">
+                            <span id="statTotalLeaves" class="text-3xl font-extrabold text-emerald-700">0</span>
+                            <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg font-semibold">حركة إجازة</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm border-r-4 border-r-amber-500">
+                        <p class="text-xs font-bold text-slate-500">حالات الندب والنقل</p>
+                        <div class="flex items-end justify-between mt-2">
+                            <span id="statTotalMoves" class="text-3xl font-extrabold text-amber-600">0</span>
+                            <span class="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg font-semibold">قرار إداري</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm border-r-4 border-r-rose-600">
+                        <p class="text-xs font-bold text-slate-500">مقبلون على المعاش (خلال عامين)</p>
+                        <div class="flex items-end justify-between mt-2">
+                            <span id="statNearPension" class="text-3xl font-extrabold text-rose-700">0</span>
+                            <span class="text-xs bg-rose-100 text-rose-800 px-2.5 py-1 rounded-lg font-semibold">بلوغ سن الـ 60</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تنبيهات قانون الخدمة المدنية والملخصات -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <h3 class="font-bold text-slate-800 text-base mb-4 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>
+                            تنبيهات استحقاق المعاش (المادة 69 من قانون 81 لسنة 2016)
+                        </h3>
+                        <div id="dashboardPensionAlerts" class="space-y-3 text-sm">
+                            <!-- يملأ تلقائياً -->
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <h3 class="font-bold text-slate-800 text-base mb-4 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            ضوابط قانون الخدمة المدنية المطبقة تلقائياً بالنظام
+                        </h3>
+                        <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600">
+                            <li class="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-emerald-600 font-bold">✔</span>
+                                <span><strong>الإجازات الاعتيادية (مادة 48):</strong> 15 يوماً في السنة الأولى، 21 يوماً لمن أمضى سنة، 30 يوماً لمن أمضى 10 سنوات، و45 يوماً لمن تجاوز سن الخمسين أو من ذوي الإعاقة (مع مراعاة الزيادة المقررة للمناطق النائية بشمال سيناء).</span>
+                            </li>
+                            <li class="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-emerald-600 font-bold">✔</span>
+                                <span><strong>الإجازة العارضة (مادة 47):</strong> بحد أقصى 7 أيام خلال السنة وبما لا يجاوز يومين في المرة الواحدة.</span>
+                            </li>
+                            <li class="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-emerald-600 font-bold">✔</span>
+                                <span><strong>الندب (مادة 33):</strong> بحد أقصى 4 سنوات في ذات الوحدة أو وحدة أخرى مع متابعة تاريخ انتهاء الندب.</span>
+                            </li>
+                            <li class="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-emerald-600 font-bold">✔</span>
+                                <span><strong>تقويم الأداء (مادة 25):</strong> مرتين سنوياً قبل وضع التقرير النهائي بمراتب (ممتاز - كفء - فوق المتوسط - متوسط - ضعيف).</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. قسم سجل العاملين بالقطاع -->
+            <section id="tab-employees" class="tab-content hidden fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 border-b pb-3">إضافة / تحديث بيانات موظف بقطاع الري بشمال سيناء</h2>
+                    <form id="empForm" onsubmit="saveEmployee(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <input type="hidden" id="empId">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الرباعي للموظف *</label>
+                            <input type="text" id="empName" required placeholder="مثال: م. أحمد محمود عبد الله" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الرقم القومي (14 رقم) *</label>
+                            <input type="text" id="empNationalId" required maxlength="14" minlength="14" pattern="\d{14}" placeholder="28501012400123" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الرقم التأميني / الكود الوظيفي *</label>
+                            <input type="text" id="empCode" required placeholder="NS-1045" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الميلاد *</label>
+                            <input type="date" id="empBirthDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ التعيين *</label>
+                            <input type="date" id="empHireDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المستوى الوظيفي (قانون 81) *</label>
+                            <select id="empGrade" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm bg-white">
+                                <option value="الممتازة">الدرجة الممتازة</option>
+                                <option value="العالية">الدرجة العالية</option>
+                                <option value="مدير عام">مدير عام</option>
+                                <option value="الأولى (أ)">الأولى (أ)</option>
+                                <option value="الأولى (ب)">الأولى (ب)</option>
+                                <option value="الثانية (أ)">الثانية (أ)</option>
+                                <option value="الثانية (ب)">الثانية (ب)</option>
+                                <option value="الثالثة (أ)">الثالثة (أ)</option>
+                                <option value="الثالثة (ب)">الثالثة (ب)</option>
+                                <option value="الثالثة (ج)">الثالثة (ج)</option>
+                                <option value="الرابعة">الرابعة (فني/مكتبي)</option>
+                                <option value="الخامسة">الخامسة (حرفي/معاون)</option>
+                                <option value="السادسة">السادسة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المجموعة النوعية / المسمى الوظيفي *</label>
+                            <input type="text" id="empTitle" required placeholder="مهندس ري / فني تشغيل / أخصائي موارد بشرية" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الإدارة / الهندسة التابع لها بشمال سيناء *</label>
+                            <select id="empDept" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm bg-white">
+                                <option value="ديوان عام القطاع - العريش">ديوان عام القطاع - العريش</option>
+                                <option value="الإدارة العامة للمياه الجوفية بشمال سيناء">الإدارة العامة للمياه الجوفية بشمال سيناء</option>
+                                <option value="هندسة ري بئر العبد">هندسة ري بئر العبد</option>
+                                <option value="هندسة ري الشيخ زويد ورفح">هندسة ري الشيخ زويد ورفح</option>
+                                <option value="هندسة ري الحسنة ونخل (وسط سيناء)">هندسة ري الحسنة ونخل (وسط سيناء)</option>
+                                <option value="مشروع تنمية شمال سيناء (ترعة السلام)">مشروع تنمية شمال سيناء (ترعة السلام)</option>
+                                <option value="الإدارة العامة للتوسع الأفقي والمشروعات">الإدارة العامة للتوسع الأفقي والمشروعات</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الأجر الوظيفي الأساسي (جنيه) *</label>
+                            <input type="number" id="empBasicSalary" required min="1000" step="0.01" placeholder="4500" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm">
+                        </div>
+                        <div class="flex items-center gap-4 md:col-span-2 pt-2">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="empIsDisabled" class="w-4 h-4 rounded text-sky-600">
+                                من ذوي الهمم (يستحق 45 يوم إجازة اعتيادية وفق المادة 48)
+                            </label>
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="empSinaiAllowance" checked class="w-4 h-4 rounded text-sky-600">
+                                يستحق حافز جذب العمالة / بدل شمال سيناء والمناطق النائية
+                            </label>
+                        </div>
+                        <div class="flex justify-end gap-2 md:col-span-1">
+                            <button type="button" onclick="resetEmpForm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">مسح الحقول</button>
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-[#0f4c81] hover:bg-[#093154] text-white text-xs font-bold transition shadow">حفظ بيانات الموظف</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- جدول عرض العاملين -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                        <h3 class="font-bold text-slate-800">قاعدة بيانات العاملين المسجلين</h3>
+                        <input type="text" id="empSearchInput" onkeyup="renderEmployeesTable()" placeholder="بحث بالاسم أو الرقم القومي أو الإدارة..." class="w-full sm:w-72 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-sky-600">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs">
+                                    <th class="p-3">الكود</th>
+                                    <th class="p-3">الاسم</th>
+                                    <th class="p-3">الرقم القومي</th>
+                                    <th class="p-3">الدرجة والمسمى</th>
+                                    <th class="p-3">الإدارة / الهندسة</th>
+                                    <th class="p-3">الرصيد الاعتيادي السنوي</th>
+                                    <th class="p-3">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeesTableBody" class="divide-y divide-slate-200">
+                                <!-- يملأ برمجياً -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. قسم الإجازات (قانون الخدمة المدنية) -->
+            <section id="tab-leaves" class="tab-content hidden fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-wrap justify-between items-center border-b pb-3 mb-4 gap-2">
+                        <h2 class="text-lg font-bold text-slate-800">تسجيل حركة إجازة (طبقاً للمواد 46 - 52 من قانون 81 لسنة 2016)</h2>
+                        <span class="text-xs bg-sky-100 text-sky-800 px-3 py-1 rounded-full font-bold">يتم احتساب الرصيد المتبقي تلقائياً</span>
+                    </div>
+                    <form id="leaveForm" onsubmit="saveLeave(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">اختر الموظف *</label>
+                            <select id="leaveEmpId" required onchange="updateLeaveBalancePreview()" class="emp-select w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">نوع الإجازة (قانون الخدمة المدنية) *</label>
+                            <select id="leaveType" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="اعتيادية">إجازة اعتيادية سنوية (مادة 48)</option>
+                                <option value="عارضة">إجازة عارضة - بحد أقصى 7 أيام/سنة ويومين/مرة (مادة 47)</option>
+                                <option value="مرضية">إجازة مرضية بقرار المجلس الطبي (مادة 51)</option>
+                                <option value="وضع">إجازة وضع - 4 أشهر بأجر كامل (مادة 52)</option>
+                                <option value="حج / عمرة">إجازة حج بيت الله الحرام - 30 يوماً مرة واحدة (مادة 52)</option>
+                                <option value="مخالط مريض / حجر صحي">إجازة مخالط لمريض بمرض معدٍ (مادة 51)</option>
+                                <option value="بدون أجر">إجازة خاصة بدون أجر (مادة 53)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">عدد الأيام المطلوبة *</label>
+                            <input type="number" id="leaveDays" required min="1" max="120" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ بداية الإجازة *</label>
+                            <input type="date" id="leaveStartDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">اسم القائم بأعماله أثناء الإجازة</label>
+                            <input type="text" id="leaveSubstitute" placeholder="اسم الزميل البديل بالإدارة" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow">اعتماد وتسجيل الإجازة</button>
+                        </div>
+                    </form>
+
+                    <!-- شريط عرض رصيد الموظف المختار -->
+                    <div id="leaveBalanceBox" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 hidden">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="text-xs text-slate-500 block">الاستحقاق السنوي (اعتيادي)</span>
+                                <span id="lbAnnualEntitled" class="text-base font-extrabold text-sky-800">0 يوم</span>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="text-xs text-slate-500 block">المستنفد اعتيادي</span>
+                                <span id="lbAnnualUsed" class="text-base font-extrabold text-amber-600">0 يوم</span>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="text-xs text-slate-500 block">المتبقي اعتيادي</span>
+                                <span id="lbAnnualRemaining" class="text-base font-extrabold text-emerald-700">0 يوم</span>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="text-xs text-slate-500 block">المتبقي عارضة (من 7)</span>
+                                <span id="lbCasualRemaining" class="text-base font-extrabold text-purple-700">7 أيام</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- سجل الإجازات -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-4">سجل الإجازات المعتمدة</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b text-xs">
+                                    <th class="p-3">الموظف</th>
+                                    <th class="p-3">نوع الإجازة</th>
+                                    <th class="p-3">تاريخ البداية</th>
+                                    <th class="p-3">المدة (أيام)</th>
+                                    <th class="p-3">القائم بالأعمال</th>
+                                    <th class="p-3">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leavesTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. قسم الانتدابات والنقل -->
+            <section id="tab-secondments" class="tab-content hidden fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-800 border-b pb-3 mb-4">حركة الانتدابات والنقل (المواد 32 و 33 من قانون 81 لسنة 2016)</h2>
+                    <form id="moveForm" onsubmit="saveMovement(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الموظف المعني *</label>
+                            <select id="moveEmpId" required class="emp-select w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">نوع الحركة الإدارية *</label>
+                            <select id="moveType" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="ندب كلي داخلي">ندب كلي داخل إدارات القطاع بشمال سيناء</option>
+                                <option value="ندب كلي خارجي">ندب كلي لجهة حكومية خارج القطاع</option>
+                                <option value="ندب جزئي">ندب جزئي (بعض الوقت)</option>
+                                <option value="نقل داخلي">نقل نوعي / مكاني داخل القطاع</option>
+                                <option value="نقل خارجي">نقل خارجي لمديرية / قطاع آخر (مادة 32)</option>
+                                <option value="إعارة">إعارة داخلية أو خارجية (مادة 35)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الجهة المنقول أو المنتدب إليها *</label>
+                            <input type="text" id="moveTarget" required placeholder="مثال: هندسة ري بئر العبد / ديوان عام الوزارة" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">رقم القرار الإداري وتاريخه *</label>
+                            <input type="text" id="moveDecisionNo" required placeholder="قرار رقم 142 لسنة 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ التنفيذ / بداية الندب *</label>
+                            <input type="date" id="moveStartDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ انتهاء الندب (إن وجد - بحد أقصى 4 سنوات)</label>
+                            <input type="date" id="moveEndDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div class="md:col-span-3 flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#0f4c81] hover:bg-[#093154] text-white text-xs font-bold transition shadow">إصدار وتسجيل القرار</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-4">سجل قرارات الانتداب والنقل</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b text-xs">
+                                    <th class="p-3">الموظف</th>
+                                    <th class="p-3">نوع الحركة</th>
+                                    <th class="p-3">الجهة المنتدب/المنقول إليها</th>
+                                    <th class="p-3">رقم القرار</th>
+                                    <th class="p-3">الفترة</th>
+                                    <th class="p-3">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="movesTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. قسم تقويم الأداء السنوي -->
+            <section id="tab-appraisal" class="tab-content hidden fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-800 border-b pb-3 mb-4">منظومة تقويم الأداء الوظيفي (المواد 25 - 28 من قانون الخدمة المدنية)</h2>
+                    <form id="appraisalForm" onsubmit="saveAppraisal(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الموظف الخاضع للتقويم *</label>
+                            <select id="appEmpId" required class="emp-select w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">سنة التقويم *</label>
+                            <input type="number" id="appYear" required value="2026" min="2020" max="2040" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">درجة التقرير النصف سنوي الأول (من 100)</label>
+                            <input type="number" id="appHalf1" required min="0" max="100" value="92" oninput="calcAppraisalPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">درجة التقرير النصف سنوي الثاني (من 100)</label>
+                            <input type="number" id="appHalf2" required min="0" max="100" value="94" oninput="calcAppraisalPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المتوسط والمرتبة القانونية</label>
+                            <div id="appGradePreview" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-sm">
+                                93% - ممتاز
+                            </div>
+                        </div>
+                        <div class="md:col-span-2 flex items-end justify-end">
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#0f4c81] hover:bg-[#093154] text-white text-xs font-bold transition shadow">اعتماد تقرير الكفاية</button>
+                        </div>
+                    </form>
+                    <p class="text-xs text-slate-500 mt-3">* مراتب التقويم وفق اللائحة التنفيذية: ممتاز (90 فأكثر) | كفء (80 إلى أقل من 90) | فوق المتوسط (65 إلى أقل من 80) | متوسط (50 إلى أقل من 65) | ضعيف (أقل من 50).</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-4">سجل تقارير تقويم الأداء المعتمدة</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b text-xs">
+                                    <th class="p-3">الموظف</th>
+                                    <th class="p-3">السنة</th>
+                                    <th class="p-3">النصف الأول</th>
+                                    <th class="p-3">النصف الثاني</th>
+                                    <th class="p-3">المتوسط</th>
+                                    <th class="p-3">المرتبة</th>
+                                    <th class="p-3">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="appraisalTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. قسم الاستحقاقات والأجور -->
+            <section id="tab-payroll" class="tab-content hidden fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-wrap justify-between items-center border-b pb-3 mb-4 gap-2">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">بيان الاستحقاقات المالية والأجور (وفق الباب السادس من قانون 81)</h2>
+                            <p class="text-xs text-slate-500">يشمل الأجر الوظيفي + الأجر المكمل + العلاوة الدورية (10% بحد أدنى) + حافز جذب العمالة بشمال سيناء</p>
+                        </div>
+                        <button onclick="printPayrollSheet()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">طباعة كشف الاستحقاقات</button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b text-xs">
+                                    <th class="p-3">الموظف</th>
+                                    <th class="p-3">الدرجة</th>
+                                    <th class="p-3">الأجر الوظيفي</th>
+                                    <th class="p-3">العلاوة الدورية السنوية (10%)</th>
+                                    <th class="p-3">بدل شمال سيناء / مناطق نائية (30%)</th>
+                                    <th class="p-3">الأجر المكمل وحافز الري</th>
+                                    <th class="p-3">إجمالي المستحق</th>
+                                    <th class="p-3">صافي بعد الاستقطاعات التأمينية (11%)</th>
+                                    <th class="p-3">مفردات مرتب</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payrollTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. قسم المعاشات وإنهاء الخدمة -->
+            <section id="tab-pensions" class="tab-content hidden fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-800 border-b pb-3 mb-2">متابعة المعاشات وبلوغ السن القانونية (المادة 69 من قانون 81 لسنة 2016)</h2>
+                    <p class="text-xs text-slate-500 mb-4">تنتهي خدمة الموظف ببلوغ سن الستين بمراعاة أحكام قانون التأمينات الاجتماعية والمعاشات رقم 148 لسنة 2019، ويستحق مقابلاً نقدياً عن رصيد إجازاته الاعتيادية التي لم يستنفدها قبل انتهاء الخدمة.</p>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b text-xs">
+                                    <th class="p-3">الموظف</th>
+                                    <th class="p-3">تاريخ الميلاد</th>
+                                    <th class="p-3">العمر الحالي</th>
+                                    <th class="p-3">تاريخ بلوغ سن المعاش (60 سنة)</th>
+                                    <th class="p-3">المدة المتبقية</th>
+                                    <th class="p-3">الحالة</th>
+                                    <th class="p-3">بيان حالة للمعاش</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pensionsTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. دليل قانون الخدمة المدنية -->
+            <section id="tab-lawRef" class="tab-content hidden fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                    <h2 class="text-lg font-bold text-slate-800 border-b pb-3">المرجع السريع لأحكام قانون الخدمة المدنية رقم 81 لسنة 2016 ولائحته التنفيذية</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div class="p-4 rounded-xl bg-sky-50 border border-sky-200">
+                            <h3 class="font-bold text-sky-900 mb-2">أولاً: الإجازات (المواد 46 إلى 53)</h3>
+                            <ul class="list-disc list-inside space-y-1.5 text-slate-700 text-xs leading-relaxed">
+                                <li><strong>الإجازة العارضة:</strong> 7 أيام في السنة وبحد أقصى يومين في المرة الواحدة.</li>
+                                <li><strong>الإجازة الاعتيادية:</strong> 15 يوماً في السنة الأولى بعد مضي 6 أشهر من استلام العمل، 21 يوماً لمن أمضى سنة كاملة، 30 يوماً لمن أمضى 10 سنوات، 45 يوماً لمن تجاوز سن الخمسين.</li>
+                                <li><strong>ميزة المناطق النائية (شمال سيناء):</strong> يجوز للسلطة المختصة زيادة مدة الإجازة الاعتيادية بما لا يجاوز 15 يوماً لمن يعملون في المناطق النائية.</li>
+                                <li><strong>ذوو الإعاقة:</strong> يستحق الموظف من ذوي الإعاقة إجازة اعتيادية سنوية مدتها 45 يوماً دون التقيد بعدد سنوات الخدمة.</li>
+                            </ul>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                            <h3 class="font-bold text-amber-900 mb-2">ثانياً: النقل والندب والإعارة (المواد 32 إلى 35)</h3>
+                            <ul class="list-disc list-inside space-y-1.5 text-slate-700 text-xs leading-relaxed">
+                                <li><strong>النقل (مادة 32):</strong> يجوز بقرار من السلطة المختصة نقل الموظف من وحدة إلى أخرى بشرط ألا يفوت عليه دوره في الترقية أو يقل مستوى وظيفته.</li>
+                                <li><strong>الندب (مادة 33):</strong> يجوز ندب الموظف للقيام مؤقتاً بعمل وظيفة أخرى من ذات المستوى أو المستوى الذي يعلوه مباشرة لمدة سنة تجدد بحد أقصى 4 سنوات.</li>
+                                <li><strong>أجر المنتدب:</strong> يتقاضى الموظف المنتدب كامل أجره من الجهة المنتدب إليها إذا كان الندب كلياً.</li>
+                            </ul>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <h3 class="font-bold text-emerald-900 mb-2">ثانياً: تقويم الأداء والترقية (المواد 25 إلى 31)</h3>
+                            <ul class="list-disc list-inside space-y-1.5 text-slate-700 text-xs leading-relaxed">
+                                <li>يُقوّم أداء الموظف عن سنة مالية على مرتين على الأقل قبل وضع التقرير النهائي.</li>
+                                <li>يُعلن الموظف بصورة من تقرير تقويم أدائه بمجرد اعتماده، وله التظلم خلال 15 يوماً.</li>
+                                <li>يُشترط للترقية بالاختيار الحصول على تقرير تقويم أداء بمرتبة (ممتاز) في السنتين السابقتين مباشرة على الترقية.</li>
+                            </ul>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+                            <h3 class="font-bold text-rose-900 mb-2">رابعاً: الأجور وانتهاء الخدمة (المواد 36 و 69)</h3>
+                            <ul class="list-disc list-inside space-y-1.5 text-slate-700 text-xs leading-relaxed">
+                                <li>يتكون الأجر من: <strong>الأجر الوظيفي</strong> + <strong>الأجر المكمل</strong>.</li>
+                                <li>يستحق الموظف علاوة دورية سنوية في الأول من يوليو التالي لانقضاء سنة من تاريخ شغل الوظيفة.</li>
+                                <li>تنتهي الخدمة ببلوغ سن الستين بمراعاة أحكام قانون التأمينات الاجتماعية والمعاشات، ويُصرف المقابل النقدي لرصيد الإجازات الاعتيادية.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- تذييل الصفحة -->
+    <footer class="bg-slate-800 text-slate-300 text-xs py-4 px-6 mt-8 border-t border-slate-700 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+            <p>منظومة الموارد البشرية الإلكترونية (Offline Edition) - قطاع الموارد المائية والري والبنية القومية بشمال سيناء</p>
+            <p class="text-slate-400">البيانات محفوظة محلياً بأمان على هذا المتصفح (LocalStorage)</p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * منظومة إدارة الموارد البشرية - قطاع الموارد المائية والري والبنية القومية بشمال سيناء
+         * تعمل بالكامل دون اتصال بالإنترنت باستخدام LocalStorage مع إمكانية التصدير والاستيراد بصيغة JSON
+         * متوافقة مع أحكام قانون الخدمة المدنية المصري رقم 81 لسنة 2016
+         */
+
+        const STORAGE_KEY = 'ns_irrigation_hr_db_v1';
+
+        // البيانات الافتراضية الاسترشادية للقطاع بشمال سيناء عند التشغيل لأول مرة
+        const defaultData = {
+            employees: [
+                {
+                    id: 'emp_1',
+                    code: 'NS-1001',
+                    name: 'م. طارق عبد الرحمن الشافعي',
+                    nationalId: '27005142400159',
+                    birthDate: '1970-05-14',
+                    hireDate: '1995-09-01',
+                    grade: 'مدير عام',
+                    title: 'مدير عام المياه الجوفية بشمال سيناء',
+                    dept: 'الإدارة العامة للمياه الجوفية بشمال سيناء',
+                    basicSalary: 7850,
+                    isDisabled: false,
+                    sinaiAllowance: true
+                },
+                {
+                    id: 'emp_2',
+                    code: 'NS-1042',
+                    name: 'م. سارة محمود أبو سمرة',
+                    nationalId: '28811202400428',
+                    birthDate: '1988-11-20',
+                    hireDate: '2012-03-15',
+                    grade: 'الأولى (ب)',
+                    title: 'مهندس ري أول - مشروعات ترعة السلام',
+                    dept: 'مشروع تنمية شمال سيناء (ترعة السلام)',
+                    basicSalary: 5600,
+                    isDisabled: false,
+                    sinaiAllowance: true
+                },
+                {
+                    id: 'emp_3',
+                    code: 'NS-1108',
+                    name: 'أ. إبراهيم سليمان العرايشي',
+                    nationalId: '26708102400311',
+                    birthDate: '1967-08-10',
+                    hireDate: '1992-07-01',
+                    grade: 'الأولى (أ)',
+                    title: 'رئيس قسم شئون العاملين والاستحقاقات',
+                    dept: 'ديوان عام القطاع - العريش',
+                    basicSalary: 6150,
+                    isDisabled: false,
+                    sinaiAllowance: true
+                },
+                {
+                    id: 'emp_4',
+                    code: 'NS-1215',
+                    name: 'فني / سالم عودة المساعيد',
+                    nationalId: '28204032400891',
+                    birthDate: '1982-04-03',
+                    hireDate: '2006-11-01',
+                    grade: 'الثانية (أ)',
+                    title: 'فني تشغيل آبار ومحطات رفع',
+                    dept: 'هندسة ري بئر العبد',
+                    basicSalary: 4400,
+                    isDisabled: true,
+                    sinaiAllowance: true
+                }
+            ],
+            leaves: [
+                {
+                    id: 'lv_1',
+                    empId: 'emp_2',
+                    type: 'اعتيادية',
+                    days: 5,
+                    startDate: '2026-04-10',
+                    substitute: 'م. كريم حسن'
+                },
+                {
+                    id: 'lv_2',
+                    empId: 'emp_3',
+                    type: 'عارضة',
+                    days: 2,
+                    startDate: '2026-05-03',
+                    substitute: 'أ. هدى علي'
+                }
+            ],
+            movements: [
+                {
+                    id: 'mv_1',
+                    empId: 'emp_2',
+                    type: 'ندب كلي داخلي',
+                    target: 'هندسة ري الحسنة ونخل (وسط سيناء)',
+                    decisionNo: 'قرار وزاري رقم 88 لسنة 2026',
+                    startDate: '2026-01-01',
+                    endDate: '2026-12-31'
+                }
+            ],
+            appraisals: [
+                {
+                    id: 'ap_1',
+                    empId: 'emp_1',
+                    year: 2025,
+                    half1: 96,
+                    half2: 98,
+                    avg: 97,
+                    rating: 'ممتاز'
+                },
+                {
+                    id: 'ap_2',
+                    empId: 'emp_2',
+                    year: 2025,
+                    half1: 91,
+                    half2: 93,
+                    avg: 92,
+                    rating: 'ممتاز'
+                }
+            ]
+        };
+
+        let db = loadDatabase();
+
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
+                    return JSON.parse(JSON.stringify(defaultData));
+                }
+                return JSON.parse(raw);
+            } catch (e) {
+                console.error('خطأ في قراءة قاعدة البيانات المحلية:', e);
+                return JSON.parse(JSON.stringify(defaultData));
+            }
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                refreshAllViews();
+            } catch (e) {
+                showToast('تعذر حفظ البيانات في ذاكرة المتصفح', 'error');
+            }
+        }
+
+        // نظام التنبيهات المخصص (بديل alert)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-700 border-emerald-500 text-white',
+                error: 'bg-red-700 border-red-500 text-white',
+                warning: 'bg-amber-600 border-amber-400 text-white'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold flex items-center justify-between gap-3 fade-in ${colors[type] || colors.success}`;
+            toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-bold">✕</button>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, 4500);
+        }
+
+        // نظام التأكيد المخصص (بديل confirm)
+        function customConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const okBtn = document.getElementById('confirmOkBtn');
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+        }
+
+        // التنقل بين الأقسام
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                if (btn.dataset.tab === tabName) btn.classList.add('tab-active');
+            });
+
+            // إغلاق القائمة في الهواتف بعد الاختيار
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('hidden');
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+        }
+
+        // حساب العمر وسنوات الخدمة والاستحقاق القانوني للإجازة وفق قانون 81 لسنة 2016
+        function calculateEmployeeLegalMetrics(emp) {
+            const today = new Date();
+            const birth = new Date(emp.birthDate);
+            const hire = new Date(emp.hireDate);
+
+            let age = today.getFullYear() - birth.getFullYear();
+            const mDiff = today.getMonth() - birth.getMonth();
+            if (mDiff < 0 || (mDiff === 0 && today.getDate() < birth.getDate())) age--;
+
+            let serviceYears = today.getFullYear() - hire.getFullYear();
+            const hDiff = today.getMonth() - hire.getMonth();
+            if (hDiff < 0 || (hDiff === 0 && today.getDate() < hire.getDate())) serviceYears--;
+
+            // المادة 48 من قانون الخدمة المدنية
+            let annualEntitled = 21;
+            if (emp.isDisabled || age >= 50) {
+                annualEntitled = 45;
+            } else if (serviceYears >= 10) {
+                annualEntitled = 30;
+            } else if (serviceYears >= 1) {
+                annualEntitled = 21;
+            } else {
+                annualEntitled = 15;
+            }
+
+            // تاريخ بلوغ سن المعاش (60 عاماً)
+            const pensionDate = new Date(birth.getFullYear() + 60, birth.getMonth(), birth.getDate());
+            const msRemaining = pensionDate - today;
+            const daysRemaining = Math.ceil(msRemaining / (1000 * 60 * 60 * 24));
+
+            return {
+                age,
+                serviceYears,
+                annualEntitled,
+                pensionDateStr: pensionDate.toISOString().split('T')[0],
+                daysRemaining
+            };
+        }
+
+        // إدارة بيانات الموظفين
+        function saveEmployee(e) {
+            e.preventDefault();
+            const id = document.getElementById('empId').value;
+            const empObj = {
+                id: id || 'emp_' + Date.now(),
+                name: document.getElementById('empName').value.trim(),
+                nationalId: document.getElementById('empNationalId').value.trim(),
+                code: document.getElementById('empCode').value.trim(),
+                birthDate: document.getElementById('empBirthDate').value,
+                hireDate: document.getElementById('empHireDate').value,
+                grade: document.getElementById('empGrade').value,
+                title: document.getElementById('empTitle').value.trim(),
+                dept: document.getElementById('empDept').value,
+                basicSalary: parseFloat(document.getElementById('empBasicSalary').value) || 0,
+                isDisabled: document.getElementById('empIsDisabled').checked,
+                sinaiAllowance: document.getElementById('empSinaiAllowance').checked
+            };
+
+            if (id) {
+                const idx = db.employees.findIndex(x => x.id === id);
+                if (idx !== -1) db.employees[idx] = empObj;
+                showToast('تم تحديث بيانات الموظف بنجاح');
+            } else {
+                db.employees.push(empObj);
+                showToast('تمت إضافة الموظف إلى سجل القطاع بنجاح');
+            }
+
+            resetEmpForm();
+            saveDatabase();
+        }
+
+        function editEmployee(id) {
+            const emp = db.employees.find(x => x.id === id);
+            if (!emp) return;
+            document.getElementById('empId').value = emp.id;
+            document.getElementById('empName').value = emp.name;
+            document.getElementById('empNationalId').value = emp.nationalId;
+            document.getElementById('empCode').value = emp.code;
+            document.getElementById('empBirthDate').value = emp.birthDate;
+            document.getElementById('empHireDate').value = emp.hireDate;
+            document.getElementById('empGrade').value = emp.grade;
+            document.getElementById('empTitle').value = emp.title;
+            document.getElementById('empDept').value = emp.dept;
+            document.getElementById('empBasicSalary').value = emp.basicSalary;
+            document.getElementById('empIsDisabled').checked = !!emp.isDisabled;
+            document.getElementById('empSinaiAllowance').checked = !!emp.sinaiAllowance;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteEmployee(id) {
+            customConfirm('حذف سجل موظف', 'هل أنت متأكد من حذف هذا الموظف وجميع حركاته الإدارية المرتبطة به؟', () => {
+                db.employees = db.employees.filter(x => x.id !== id);
+                db.leaves = db.leaves.filter(x => x.empId !== id);
+                db.movements = db.movements.filter(x => x.empId !== id);
+                db.appraisals = db.appraisals.filter(x => x.empId !== id);
+                saveDatabase();
+                showToast('تم حذف سجل الموظف', 'warning');
+            });
+        }
+
+        function resetEmpForm() {
+            document.getElementById('empForm').reset();
+            document.getElementById('empId').value = '';
+            document.getElementById('empSinaiAllowance').checked = true;
+        }
+
+        function renderEmployeesTable() {
+            const tbody = document.getElementById('employeesTableBody');
+            const query = (document.getElementById('empSearchInput')?.value || '').trim().toLowerCase();
+            const filtered = db.employees.filter(emp =>
+                emp.name.toLowerCase().includes(query) ||
+                emp.nationalId.includes(query) ||
+                emp.dept.toLowerCase().includes(query) ||
+                emp.code.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد بيانات مطابقة للبحث</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(emp => {
+                const metrics = calculateEmployeeLegalMetrics(emp);
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3 font-bold text-sky-900">${emp.code}</td>
+                        <td class="p-3 font-bold text-slate-800">
+                            ${emp.name}
+                            ${emp.isDisabled ? '<span class="mr-1 text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded">ذوي همم</span>' : ''}
+                        </td>
+                        <td class="p-3 font-mono text-xs text-slate-600">${emp.nationalId}</td>
+                        <td class="p-3">
+                            <span class="block font-semibold text-slate-800 text-xs">${emp.grade}</span>
+                            <span class="text-xs text-slate-500">${emp.title}</span>
+                        </td>
+                        <td class="p-3 text-xs text-slate-700">${emp.dept}</td>
+                        <td class="p-3">
+                            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg text-xs font-bold">${metrics.annualEntitled} يوم</span>
+                        </td>
+                        <td class="p-3">
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="editEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold">تعديل</button>
+                                <button onclick="deleteEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">حذف</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // إدارة الإجازات وفق قانون الخدمة المدنية
+        function getEmployeeLeaveStats(empId) {
+            const emp = db.employees.find(x => x.id === empId);
+            if (!emp) return null;
+            const metrics = calculateEmployeeLegalMetrics(emp);
+            const empLeaves = db.leaves.filter(l => l.empId === empId);
+
+            const annualUsed = empLeaves
+                .filter(l => l.type === 'اعتيادية')
+                .reduce((sum, l) => sum + Number(l.days), 0);
+
+            const casualUsed = empLeaves
+                .filter(l => l.type === 'عارضة')
+                .reduce((sum, l) => sum + Number(l.days), 0);
+
+            return {
+                annualEntitled: metrics.annualEntitled,
+                annualUsed,
+                annualRemaining: Math.max(0, metrics.annualEntitled - annualUsed),
+                casualUsed,
+                casualRemaining: Math.max(0, 7 - casualUsed)
+            };
+        }
+
+        function updateLeaveBalancePreview() {
+            const empId = document.getElementById('leaveEmpId').value;
+            const box = document.getElementById('leaveBalanceBox');
+            if (!empId) {
+                box.classList.add('hidden');
+                return;
+            }
+            const stats = getEmployeeLeaveStats(empId);
+            if (!stats) return;
+            box.classList.remove('hidden');
+            document.getElementById('lbAnnualEntitled').textContent = `${stats.annualEntitled} يوم`;
+            document.getElementById('lbAnnualUsed').textContent = `${stats.annualUsed} يوم`;
+            document.getElementById('lbAnnualRemaining').textContent = `${stats.annualRemaining} يوم`;
+            document.getElementById('lbCasualRemaining').textContent = `${stats.casualRemaining} أيام`;
+        }
+
+        function saveLeave(e) {
+            e.preventDefault();
+            const empId = document.getElementById('leaveEmpId').value;
+            const type = document.getElementById('leaveType').value;
+            const days = parseInt(document.getElementById('leaveDays').value, 10);
+            const startDate = document.getElementById('leaveStartDate').value;
+            const substitute = document.getElementById('leaveSubstitute').value.trim();
+
+            const stats = getEmployeeLeaveStats(empId);
+            if (!stats) return;
+
+            // التحقق من ضوابط قانون الخدمة المدنية
+            if (type === 'عارضة') {
+                if (days > 2) {
+                    showToast('مخالفة للمادة 47: لا يجوز أن تزيد الإجازة العارضة عن يومين في المرة الواحدة!', 'error');
+                    return;
+                }
+                if (days > stats.casualRemaining) {
+                    showToast(`رصيد الإجازات العارضة المتبقي (${stats.casualRemaining} أيام) لا يسمح!`, 'error');
+                    return;
+                }
+            }
+
+            if (type === 'اعتيادية' && days > stats.annualRemaining) {
+                showToast(`رصيد الإجازات الاعتيادية المتبقي (${stats.annualRemaining} يوم) غير كافٍ!`, 'error');
+                return;
+            }
+
+            db.leaves.push({
+                id: 'lv_' + Date.now(),
+                empId,
+                type,
+                days,
+                startDate,
+                substitute: substitute || 'غير محدد'
+            });
+
+            document.getElementById('leaveForm').reset();
+            saveDatabase();
+            updateLeaveBalancePreview();
+            showToast('تم اعتماد الإجازة وخصمها من الرصيد وفق القانون');
+        }
+
+        function deleteLeave(id) {
+            customConfirm('إلغاء إجازة', 'هل تريد إلغاء هذه الإجازة وإعادة الرصيد للموظف؟', () => {
+                db.leaves = db.leaves.filter(x => x.id !== id);
+                saveDatabase();
+                updateLeaveBalancePreview();
+                showToast('تم إلغاء الإجازة واسترداد الرصيد', 'warning');
+            });
+        }
+
+        function renderLeavesTable() {
+            const tbody = document.getElementById('leavesTableBody');
+            if (db.leaves.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد إجازات مسجلة حتى الآن</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = db.leaves.map(lv => {
+                const emp = db.employees.find(x => x.id === lv.empId);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-800">${emp ? emp.name : 'موظف محذوف'}</td>
+                        <td class="p-3"><span class="bg-sky-100 text-sky-900 px-2.5 py-1 rounded-lg text-xs font-bold">${lv.type}</span></td>
+                        <td class="p-3 text-xs font-mono">${lv.startDate}</td>
+                        <td class="p-3 font-bold text-emerald-700">${lv.days} يوم</td>
+                        <td class="p-3 text-xs text-slate-600">${lv.substitute}</td>
+                        <td class="p-3 flex gap-1.5">
+                            <button onclick="printLeaveDecision('${lv.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">طباعة إخطار</button>
+                            <button onclick="deleteLeave('${lv.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // إدارة الانتدابات والنقل
+        function saveMovement(e) {
+            e.preventDefault();
+            const empId = document.getElementById('moveEmpId').value;
+            const type = document.getElementById('moveType').value;
+            const target = document.getElementById('moveTarget').value.trim();
+            const decisionNo = document.getElementById('moveDecisionNo').value.trim();
+            const startDate = document.getElementById('moveStartDate').value;
+            const endDate = document.getElementById('moveEndDate').value;
+
+            db.movements.push({
+                id: 'mv_' + Date.now(),
+                empId,
+                type,
+                target,
+                decisionNo,
+                startDate,
+                endDate
+            });
+
+            // في حالة النقل الداخلي، يتم تحديث الإدارة الحالية للموظف تلقائياً
+            if (type === 'نقل داخلي') {
+                const emp = db.employees.find(x => x.id === empId);
+                if (emp) emp.dept = target;
+            }
+
+            document.getElementById('moveForm').reset();
+            saveDatabase();
+            showToast('تم تسجيل القرار الإداري للندب / النقل بنجاح');
+        }
+
+        function deleteMovement(id) {
+            customConfirm('حذف قرار ندب/نقل', 'هل أنت متأكد من حذف هذا القرار الإداري؟', () => {
+                db.movements = db.movements.filter(x => x.id !== id);
+                saveDatabase();
+                showToast('تم حذف القرار الإداري', 'warning');
+            });
+        }
+
+        function renderMovesTable() {
+            const tbody = document.getElementById('movesTableBody');
+            if (db.movements.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد قرارات انتداب أو نقل مسجلة</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = db.movements.map(mv => {
+                const emp = db.employees.find(x => x.id === mv.empId);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-800">${emp ? emp.name : 'موظف محذوف'}</td>
+                        <td class="p-3"><span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-xs font-bold">${mv.type}</span></td>
+                        <td class="p-3 text-xs font-semibold text-slate-700">${mv.target}</td>
+                        <td class="p-3 text-xs text-slate-600">${mv.decisionNo}</td>
+                        <td class="p-3 text-xs font-mono">${mv.startDate} ${mv.endDate ? 'إلى ' + mv.endDate : '(مفتوح/نقل)'}</td>
+                        <td class="p-3 flex gap-1.5">
+                            <button onclick="printMoveDecision('${mv.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">طباعة القرار</button>
+                            <button onclick="deleteMovement('${mv.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // إدارة تقويم الأداء
+        function getRatingLabel(avg) {
+            if (avg >= 90) return 'ممتاز';
+            if (avg >= 80) return 'كفء';
+            if (avg >= 65) return 'فوق المتوسط';
+            if (avg >= 50) return 'متوسط';
+            return 'ضعيف';
+        }
+
+        function calcAppraisalPreview() {
+            const h1 = parseFloat(document.getElementById('appHalf1').value) || 0;
+            const h2 = parseFloat(document.getElementById('appHalf2').value) || 0;
+            const avg = Math.round(((h1 + h2) / 2) * 10) / 10;
+            const label = getRatingLabel(avg);
+            document.getElementById('appGradePreview').textContent = `${avg}% - ${label}`;
+        }
+
+        function saveAppraisal(e) {
+            e.preventDefault();
+            const empId = document.getElementById('appEmpId').value;
+            const year = parseInt(document.getElementById('appYear').value, 10);
+            const half1 = parseFloat(document.getElementById('appHalf1').value);
+            const half2 = parseFloat(document.getElementById('appHalf2').value);
+            const avg = Math.round(((half1 + half2) / 2) * 10) / 10;
+            const rating = getRatingLabel(avg);
+
+            db.appraisals.push({
+                id: 'ap_' + Date.now(),
+                empId,
+                year,
+                half1,
+                half2,
+                avg,
+                rating
+            });
+
+            saveDatabase();
+            showToast(`تم اعتماد تقرير تقويم الأداء بمرتبة (${rating})`);
+        }
+
+        function deleteAppraisal(id) {
+            customConfirm('حذف تقرير كفاية', 'هل أنت متأكد من حذف تقرير تقويم الأداء؟', () => {
+                db.appraisals = db.appraisals.filter(x => x.id !== id);
+                saveDatabase();
+                showToast('تم حذف التقرير', 'warning');
+            });
+        }
+
+        function renderAppraisalTable() {
+            const tbody = document.getElementById('appraisalTableBody');
+            if (db.appraisals.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد تقارير تقويم أداء مسجلة</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = db.appraisals.map(ap => {
+                const emp = db.employees.find(x => x.id === ap.empId);
+                const badgeColor = ap.rating === 'ممتاز' ? 'bg-emerald-100 text-emerald-800' :
+                                   ap.rating === 'كفء' ? 'bg-sky-100 text-sky-800' :
+                                   ap.rating === 'ضعيف' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-800">${emp ? emp.name : 'موظف محذوف'}</td>
+                        <td class="p-3 font-bold">${ap.year}</td>
+                        <td class="p-3">${ap.half1}%</td>
+                        <td class="p-3">${ap.half2}%</td>
+                        <td class="p-3 font-extrabold text-slate-900">${ap.avg}%</td>
+                        <td class="p-3"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${badgeColor}">${ap.rating}</span></td>
+                        <td class="p-3">
+                            <button onclick="deleteAppraisal('${ap.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // حساب الاستحقاقات المالية
+        function calculatePayrollForEmployee(emp) {
+            const basic = Number(emp.basicSalary) || 0;
+            const periodicAllowance = Math.round(basic * 0.10); // علاوة دورية 10%
+            const sinaiAllowance = emp.sinaiAllowance ? Math.round(basic * 0.30) : 0; // بدل مناطق نائية شمال سيناء 30%
+            const complementaryWage = Math.round(basic * 0.45); // الأجر المكمل وحافز الري
+            const gross = basic + periodicAllowance + sinaiAllowance + complementaryWage;
+            const insuranceDeduction = Math.round(gross * 0.11); // حصة الموظف التأمينية 11% (قانون 148 لسنة 2019)
+            const net = gross - insuranceDeduction;
+
+            return { basic, periodicAllowance, sinaiAllowance, complementaryWage, gross, insuranceDeduction, net };
+        }
+
+        function renderPayrollTable() {
+            const tbody = document.getElementById('payrollTableBody');
+            if (db.employees.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">لا يوجد عاملون مسجلون</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = db.employees.map(emp => {
+                const p = calculatePayrollForEmployee(emp);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-800">${emp.name}</td>
+                        <td class="p-3 text-xs">${emp.grade}</td>
+                        <td class="p-3 font-mono">${p.basic.toLocaleString()} ج.م</td>
+                        <td class="p-3 font-mono text-emerald-700">+${p.periodicAllowance.toLocaleString()}</td>
+                        <td class="p-3 font-mono text-sky-700">+${p.sinaiAllowance.toLocaleString()}</td>
+                        <td class="p-3 font-mono text-amber-700">+${p.complementaryWage.toLocaleString()}</td>
+                        <td class="p-3 font-mono font-bold text-slate-900">${p.gross.toLocaleString()} ج.م</td>
+                        <td class="p-3 font-mono font-extrabold text-emerald-800 bg-emerald-50/60">${p.net.toLocaleString()} ج.م</td>
+                        <td class="p-3">
+                            <button onclick="printSalarySlip('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-[#0f4c81] hover:bg-[#093154] text-white text-xs font-bold">مفردات</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // جدول المعاشات وإنهاء الخدمة
+        function renderPensionsTable() {
+            const tbody = document.getElementById('pensionsTableBody');
+            if (db.employees.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">لا يوجد عاملون مسجلون</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = db.employees.map(emp => {
+                const m = calculateEmployeeLegalMetrics(emp);
+                let statusBadge = '';
+                let remainingText = '';
+                if (m.daysRemaining <= 0) {
+                    statusBadge = '<span class="bg-red-100 text-red-800 px-2.5 py-1 rounded-lg text-xs font-bold">بلغ السن القانونية</span>';
+                    remainingText = 'منتهي الخدمة';
+                } else if (m.daysRemaining <= 730) {
+                    statusBadge = '<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg text-xs font-bold">قرب الإحالة للمعاش</span>';
+                    remainingText = `حوالي ${Math.ceil(m.daysRemaining / 30)} شهر`;
+                } else {
+                    statusBadge = '<span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg text-xs font-bold">على رأس العمل</span>';
+                    remainingText = `${Math.floor(m.daysRemaining / 365)} سنة و ${Math.floor((m.daysRemaining % 365) / 30)} شهر`;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-800">${emp.name}</td>
+                        <td class="p-3 font-mono text-xs">${emp.birthDate}</td>
+                        <td class="p-3 font-bold">${m.age} سنة</td>
+                        <td class="p-3 font-mono text-xs font-bold text-rose-800">${m.pensionDateStr}</td>
+                        <td class="p-3 text-xs font-semibold">${remainingText}</td>
+                        <td class="p-3">${statusBadge}</td>
+                        <td class="p-3">
+                            <button onclick="printPensionStatement('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">بيان حالة للمعاش</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // تحديث لوحة القيادة والقوائم المنسدلة
+        function refreshAllViews() {
+            // تحديث قوائم اختيار الموظفين في النماذج
+            const optionsHtml = `<option value="">-- اختر الموظف --</option>` +
+                db.employees.map(e => `<option value="${e.id}">${e.name} (${e.code})</option>`).join('');
+            document.querySelectorAll('.emp-select').forEach(sel => {
+                const currentVal = sel.value;
+                sel.innerHTML = optionsHtml;
+                if (currentVal) sel.value = currentVal;
+            });
+
+            renderEmployeesTable();
+            renderLeavesTable();
+            renderMovesTable();
+            renderAppraisalTable();
+            renderPayrollTable();
+            renderPensionsTable();
+
+            // تحديث إحصائيات لوحة القيادة
+            document.getElementById('statTotalEmp').textContent = db.employees.length;
+            document.getElementById('statTotalLeaves').textContent = db.leaves.length;
+            document.getElementById('statTotalMoves').textContent = db.movements.length;
+
+            const nearPensionEmps = db.employees.filter(emp => {
+                const m = calculateEmployeeLegalMetrics(emp);
+                return m.daysRemaining <= 730;
+            });
+            document.getElementById('statNearPension').textContent = nearPensionEmps.length;
+
+            const alertContainer = document.getElementById('dashboardPensionAlerts');
+            if (nearPensionEmps.length === 0) {
+                alertContainer.innerHTML = `<p class="text-slate-500 bg-slate-50 p-3 rounded-xl text-xs">لا يوجد موظفون مقبلون على بلوغ سن المعاش خلال العامين القادمين.</p>`;
+            } else {
+                alertContainer.innerHTML = nearPensionEmps.map(emp => {
+                    const m = calculateEmployeeLegalMetrics(emp);
+                    return `
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-rose-50 border border-rose-200">
+                            <div>
+                                <p class="font-bold text-rose-950 text-xs sm:text-sm">${emp.name}</p>
+                                <p class="text-xs text-rose-700">${emp.dept} - تاريخ التقاعد: ${m.pensionDateStr}</p>
+                            </div>
+                            <button onclick="printPensionStatement('${emp.id}')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-bold">تجهيز الملف</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // دوال الطباعة وإصدار المستندات الرسمية
+        function openPrintModal(htmlContent) {
+            document.getElementById('printArea').innerHTML = htmlContent;
+            const modal = document.getElementById('printModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePrintModal() {
+            const modal = document.getElementById('printModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getOfficialHeader(docTitle) {
+            return `
+                <div class="border-b-2 border-slate-800 pb-4 mb-6 flex justify-between items-start">
+                    <div class="text-right text-xs font-bold leading-relaxed">
+                        <p>جمهورية مصر العربية</p>
+                        <p>وزارة الموارد المائية والري</p>
+                        <p>قطاع الموارد المائية والري والبنية القومية بشمال سيناء</p>
+                        <p>الإدارة العامة للموارد البشرية</p>
+                    </div>
+                    <div class="text-center">
+                        <h1 class="text-lg font-extrabold underline mt-4">${docTitle}</h1>
+                    </div>
+                    <div class="text-left text-xs font-semibold">
+                        <p>التاريخ: ${new Date().toLocaleDateString('ar-EG')}</p>
+                        <p>القانون المنظم: ق 81 لسنة 2016</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function printLeaveDecision(leaveId) {
+            const lv = db.leaves.find(x => x.id === leaveId);
+            if (!lv) return;
+            const emp = db.employees.find(x => x.id === lv.empId);
+            const stats = getEmployeeLeaveStats(lv.empId);
+
+            const html = `
+                ${getOfficialHeader('إخطار واعتماد إجازة إدارية')}
+                <div class="space-y-4 text-sm leading-loose">
+                    <p>طبقاً لأحكام قانون الخدمة المدنية الصادر بالقانون رقم <strong>81 لسنة 2016</strong> ولائحته التنفيذية، وافقت السلطة المختصة على منح السيد/ة: <strong>${emp.name}</strong></p>
+                    <table class="w-full border border-slate-400 text-xs my-4">
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold w-1/3">الكود الوظيفي / الرقم القومي</td><td class="border border-slate-400 p-2">${emp.code} / ${emp.nationalId}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">الدرجة والمسمى الوظيفي</td><td class="border border-slate-400 p-2">${emp.grade} - ${emp.title}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">جهة العمل بالقطاع</td><td class="border border-slate-400 p-2">${emp.dept}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">نوع الإجازة ومدتها</td><td class="border border-slate-400 p-2 font-bold">إجازة (${lv.type}) لمدة (${lv.days}) أيام اعتباراً من ${lv.startDate}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">القائم بأعماله أثناء الإجازة</td><td class="border border-slate-400 p-2">${lv.substitute}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">الرصيد المتبقي بعد هذه الإجازة</td><td class="border border-slate-400 p-2">اعتيادي: ${stats.annualRemaining} يوم | عارضة: ${stats.casualRemaining} أيام</td></tr>
+                    </table>
+                    <div class="grid grid-cols-3 gap-4 text-center font-bold text-xs pt-12">
+                        <div>توقيع الموظف المختص<br><br>....................</div>
+                        <div>مدير إدارة الموارد البشرية<br><br>....................</div>
+                        <div>يعتمد / رئيس القطاع<br><br>....................</div>
+                    </div>
+                </div>
+            `;
+            openPrintModal(html);
+        }
+
+        function printMoveDecision(moveId) {
+            const mv = db.movements.find(x => x.id === moveId);
+            if (!mv) return;
+            const emp = db.employees.find(x => x.id === mv.empId);
+
+            const html = `
+                ${getOfficialHeader('أمر تنفيذي - حركة ندب / نقل')}
+                <div class="space-y-4 text-sm leading-loose">
+                    <p>إشارة إلى القرار الإداري رقم <strong>(${mv.decisionNo})</strong>، واستناداً إلى أحكام المواد (32، 33) من قانون الخدمة المدنية رقم 81 لسنة 2016، تقرر تنفيذ الآتي:</p>
+                    <div class="p-4 border border-slate-400 rounded bg-slate-50 space-y-2 text-xs">
+                        <p><strong>اسم الموظف:</strong> ${emp.name} (الدرجة: ${emp.grade})</p>
+                        <p><strong>نوع الحركة الإدارية:</strong> ${mv.type}</p>
+                        <p><strong>الجهة المنقول / المنتدب إليها:</strong> ${mv.target}</p>
+                        <p><strong>تاريخ سريان القرار:</strong> اعتباراً من ${mv.startDate} ${mv.endDate ? 'وحتى ' + mv.endDate : ''}</p>
+                    </div>
+                    <p class="text-xs">على جميع الجهات المختصة بالقطاع تنفيذ هذا القرار كل فيما يخصه، وإخطار إدارة الاستحقاقات والمزايا لاتخاذ اللازم.</p>
+                    <div class="grid grid-cols-2 gap-4 text-center font-bold text-xs pt-12">
+                        <div>مدير عام الموارد البشرية<br><br>....................</div>
+                        <div>رئيس قطاع الموارد المائية والري بشمال سيناء<br><br>....................</div>
+                    </div>
+                </div>
+            `;
+            openPrintModal(html);
+        }
+
+        function printSalarySlip(empId) {
+            const emp = db.employees.find(x => x.id === empId);
+            if (!emp) return;
+            const p = calculatePayrollForEmployee(emp);
+
+            const html = `
+                ${getOfficialHeader('بيان مفردات مرتب واستحقاقات مالية')}
+                <div class="space-y-4 text-xs">
+                    <p>تشهد إدارة الموارد البشرية (قسم الاستحقاقات) بقطاع الموارد المائية والري والبنية القومية بشمال سيناء بأن السيد/ة: <strong>${emp.name}</strong>، الرقم القومي: <strong>${emp.nationalId}</strong>، يشغل وظيفة (${emp.title}) بالدرجة (${emp.grade})، وبيان مفردات راتبه الشهري كالتالي:</p>
+                    <table class="w-full border border-slate-400">
+                        <tr class="bg-slate-100 font-bold"><th class="border border-slate-400 p-2 text-right">بيان الاستحقاق / الاستقطاع</th><th class="border border-slate-400 p-2 text-left">القيمة (بالجنيه المصري)</th></tr>
+                        <tr><td class="border border-slate-400 p-2">الأجر الوظيفي الأساسي</td><td class="border border-slate-400 p-2 text-left font-mono">${p.basic.toFixed(2)}</td></tr>
+                        <tr><td class="border border-slate-400 p-2">العلاوة الدورية السنوية (10%)</td><td class="border border-slate-400 p-2 text-left font-mono">${p.periodicAllowance.toFixed(2)}</td></tr>
+                        <tr><td class="border border-slate-400 p-2">بدل المناطق النائية وجذب العمالة (شمال سيناء 30%)</td><td class="border border-slate-400 p-2 text-left font-mono">${p.sinaiAllowance.toFixed(2)}</td></tr>
+                        <tr><td class="border border-slate-400 p-2">الأجر المكمل وحافز قطاع الري</td><td class="border border-slate-400 p-2 text-left font-mono">${p.complementaryWage.toFixed(2)}</td></tr>
+                        <tr class="bg-slate-100 font-bold"><td class="border border-slate-400 p-2">إجمالي الأجر المستحق</td><td class="border border-slate-400 p-2 text-left font-mono">${p.gross.toFixed(2)}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 text-red-700">يخصم: حصة الموظف في التأمينات والمعاشات (11% - ق 148 لسنة 2019)</td><td class="border border-slate-400 p-2 text-left font-mono text-red-700">-${p.insuranceDeduction.toFixed(2)}</td></tr>
+                        <tr class="bg-emerald-50 font-extrabold text-sm"><td class="border border-slate-400 p-2">صافي الأجر القابل للصرف</td><td class="border border-slate-400 p-2 text-left font-mono">${p.net.toFixed(2)} ج.م</td></tr>
+                    </table>
+                    <p class="text-[11px] text-slate-600 pt-2">أُعطيت هذه الشهادة بناءً على طلبه لتقديمها إلى من يهمه الأمر دون أدنى مسئولية على القطاع.</p>
+                    <div class="grid grid-cols-3 gap-4 text-center font-bold pt-10">
+                        <div>مختص الاستحقاقات<br><br>................</div>
+                        <div>رئيس قسم الماهيات<br><br>................</div>
+                        <div>مدير عام الموارد البشرية<br><br>................</div>
+                    </div>
+                </div>
+            `;
+            openPrintModal(html);
+        }
+
+        function printPensionStatement(empId) {
+            const emp = db.employees.find(x => x.id === empId);
+            if (!emp) return;
+            const m = calculateEmployeeLegalMetrics(emp);
+            const stats = getEmployeeLeaveStats(empId);
+            const p = calculatePayrollForEmployee(emp);
+            // المقابل النقدي لرصيد الإجازات المتبقي وفق المادة 71 من قانون 81
+            const dailyWage = p.basic / 30;
+            const leaveCashCompensation = Math.round(stats.annualRemaining * dailyWage);
+
+            const html = `
+                ${getOfficialHeader('بيان حالة وظيفية تمهيداً للإحالة للمعاش')}
+                <div class="space-y-3 text-xs leading-relaxed">
+                    <p>طبقاً لأحكام المادة (69) من قانون الخدمة المدنية رقم 81 لسنة 2016 وقانون التأمينات الاجتماعية والمعاشات رقم 148 لسنة 2019:</p>
+                    <table class="w-full border border-slate-400">
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold w-1/3">الاسم الرباعي</td><td class="border border-slate-400 p-2 font-bold">${emp.name}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">الرقم القومي / الكود</td><td class="border border-slate-400 p-2">${emp.nationalId} / ${emp.code}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">تاريخ الميلاد</td><td class="border border-slate-400 p-2">${emp.birthDate} (العمر الحالي: ${m.age} سنة)</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">تاريخ التعيين</td><td class="border border-slate-400 p-2">${emp.hireDate} (مدة الخدمة الفعلية: ${m.serviceYears} سنة)</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">تاريخ بلوغ السن القانونية (60 سنة)</td><td class="border border-slate-400 p-2 font-bold text-rose-800">${m.pensionDateStr}</td></tr>
+                        <tr><td class="border border-slate-400 p-2 bg-slate-100 font-bold">رصيد الإجازات الاعتيادية المتبقي</td><td class="border border-slate-400 p-2">${stats.annualRemaining} يوم (تقدير المقابل النقدي: ${leaveCashCompensation.toLocaleString()} ج.م)</td></tr>
+                    </table>
+                    <div class="grid grid-cols-2 gap-4 text-center font-bold pt-12">
+                        <div>مسئول ملفات الخدمة والمعاشات<br><br>....................</div>
+                        <div>مدير إدارة الموارد البشرية<br><br>....................</div>
+                    </div>
+                </div>
+            `;
+            openPrintModal(html);
+        }
+
+        function printPayrollSheet() {
+            let rows = db.employees.map((emp, idx) => {
+                const p = calculatePayrollForEmployee(emp);
+                return `
+                    <tr>
+                        <td class="border border-slate-400 p-1.5">${idx + 1}</td>
+                        <td class="border border-slate-400 p-1.5 font-bold">${emp.name}</td>
+                        <td class="border border-slate-400 p-1.5">${emp.grade}</td>
+                        <td class="border border-slate-400 p-1.5 font-mono">${p.basic}</td>
+                        <td class="border border-slate-400 p-1.5 font-mono">${p.sinaiAllowance}</td>
+                        <td class="border border-slate-400 p-1.5 font-mono">${p.gross}</td>
+                        <td class="border border-slate-400 p-1.5 font-mono font-bold">${p.net}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const html = `
+                ${getOfficialHeader('كشف استحقاقات وأجور العاملين بالقطاع')}
+                <table class="w-full border border-slate-400 text-xs text-right">
+                    <thead>
+                        <tr class="bg-slate-100 font-bold">
+                            <th class="border border-slate-400 p-1.5">م</th>
+                            <th class="border border-slate-400 p-1.5">الاسم</th>
+                            <th class="border border-slate-400 p-1.5">الدرجة</th>
+                            <th class="border border-slate-400 p-1.5">الوظيفي</th>
+                            <th class="border border-slate-400 p-1.5">بدل سيناء</th>
+                            <th class="border border-slate-400 p-1.5">الإجمالي</th>
+                            <th class="border border-slate-400 p-1.5">الصافي</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+            openPrintModal(html);
+        }
+
+        // النسخ الاحتياطي والاستعادة بصيغة JSON للعمل بدون إنترنت
+        function exportBackup() {
+            const dataStr = JSON.stringify(db, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStamp = new Date().toISOString().split('T')[0];
+            a.href = url;
+            a.download = `HR_NorthSinai_Backup_${dateStamp}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل ملف النسخة الاحتياطية بنجاح');
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.employees)) {
+                        db = parsed;
+                        saveDatabase();
+                        showToast('تمت استعادة قاعدة البيانات بنجاح');
+                    } else {
+                        showToast('صيغة الملف غير صالحة', 'error');
+                    }
+                } catch (err) {
+                    showToast('حدث خطأ أثناء قراءة ملف النسخة الاحتياطية', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // التهيئة عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('currentDateDisplay').textContent = new Date().toLocaleDateString('ar-EG', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            refreshAllViews();
+        });
+    </script>
+</body>
+</html>
